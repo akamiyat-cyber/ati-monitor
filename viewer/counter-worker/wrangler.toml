@@ -1,0 +1,10 @@
+name = "f4d-viewer-counter"
+main = "worker.js"
+compatibility_date = "2025-12-01"
+
+[[kv_namespaces]]
+binding = "COUNTER"
+id = "<the KV namespace id>"
+
+[vars]
+ALLOWED_ORIGINS = "https://akamiyat-cyber.github.io"

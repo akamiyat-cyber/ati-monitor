@@ -147,6 +147,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:700}
     <details><summary data-t="h_help">How to use / help</summary><div data-h="help"></div></details>
   </div>
   <div class="card pro"><span class="muted" data-t="l_pro">Related app:</span> <a href="https://akamiyat-cyber.github.io/3f4d_md_v3_Eng_Ben/" target="_blank" rel="noopener"><button type="button" data-t="b_pro">3F4D+MD Pro ↗</button></a></div>
+  <p class="muted" id="visits" style="text-align:center;margin:4px 0 70px;display:none"></p>
 </main>
 <div id="msg"></div>
 <script>
@@ -660,6 +661,37 @@ window.addEventListener('online', function () { toast(t('online')); if (!DEMO &&
   });
   if (typeof applyLang === 'function') { var a0 = applyLang; applyLang = function () { a0.apply(this, arguments); strings(); }; }
   strings();
+})();
+</script>
+<script>
+/* Usage statistics. COUNTER_URL: the visit-counter Worker (counter-worker/README.md). GA_ID: Google Analytics 4 measurement ID (G-...). Empty = off. */
+(function () {
+  var COUNTER_URL = '';
+  var GA_ID = '';
+  var TXT = {en: 'Visits: {v} · Unique devices: {u}{s} (anonymous counts)', bn: 'ভিজিট: {v} · আলাদা ডিভাইস: {u}{s} (বেনামি গণনা)', since: {en: ' since ', bn: ' — শুরু '}};
+  function lang() { return (typeof LANG !== 'undefined' && LANG === 'bn') ? 'bn' : 'en'; }
+  var last = null;
+  function show(c) {
+    if (c) last = c; if (!last) return;
+    var el = document.getElementById('visits'), n = function (x) { return Number(x || 0).toLocaleString('en-US'); };
+    el.textContent = TXT[lang()].replace('{v}', n(last.visits)).replace('{u}', n(last.unique)).replace('{s}', last.since ? TXT.since[lang()] + last.since : '');
+    el.style.display = '';
+  }
+  if (typeof applyLang === 'function') { var a0 = applyLang; applyLang = function () { a0.apply(this, arguments); show(); }; }
+  var local = !/^https?:/.test(location.protocol) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (COUNTER_URL && navigator.onLine !== false) {
+    var id = ''; try { id = localStorage.getItem('f4d-viewer-did') || ''; if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2))); localStorage.setItem('f4d-viewer-did', id); } } catch (e) {}
+    var counted = false; try { counted = sessionStorage.getItem('f4d-viewer-counted') === '1'; } catch (e) {}
+    var req = (!counted && id && !local)
+      ? fetch(COUNTER_URL.replace(/\/$/, '') + '/hit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: id})}).then(function (r) { try { sessionStorage.setItem('f4d-viewer-counted', '1'); } catch (e) {} return r; })
+      : fetch(COUNTER_URL);
+    req.then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) show(d); }).catch(function () {});
+  }
+  if (GA_ID && !local) {
+    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(g);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', GA_ID, {page_location: location.href.split('#')[0]});
+  }
 })();
 </script>
 </body>
