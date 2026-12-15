@@ -666,7 +666,7 @@ window.addEventListener('online', function () { toast(t('online')); if (!DEMO &&
 <script>
 /* Usage statistics. COUNTER_URL: the visit-counter Worker (counter-worker/README.md). GA_ID: Google Analytics 4 measurement ID (G-...). Empty = off. */
 (function () {
-  var COUNTER_URL = '';
+  var COUNTER_URL = 'https://f4d-viewer-counter.kamitake2007.workers.dev';
   var GA_ID = 'G-CD16ZTFR99';
   var TXT = {en: 'Visits: {v} · Unique devices: {u}{s} (anonymous counts)', bn: 'ভিজিট: {v} · আলাদা ডিভাইস: {u}{s} (বেনামি গণনা)', since: {en: ' since ', bn: ' — শুরু '}};
   function lang() { return (typeof LANG !== 'undefined' && LANG === 'bn') ? 'bn' : 'en'; }
