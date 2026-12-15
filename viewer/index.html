@@ -22,6 +22,29 @@ header .sub{font-size:13px;opacity:.85}
 .langb{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);color:#fff;flex:none}
 .langb:hover{background:rgba(255,255,255,.28);color:#fff;border-color:#fff}
 main{max-width:1200px;margin:-14px auto 0;padding:0 14px 40px}
+/* AI chat (3F4D+MD assistant, same service as 3F4D+MD Pro) */
+#aic-fab{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:center;gap:6px;padding:11px 16px;border-radius:999px;border:0;background:var(--accent);color:var(--onacc);font-weight:700;box-shadow:0 6px 20px rgba(0,60,40,.28)}
+#aic-fab:hover{color:var(--onacc);filter:brightness(1.08)}
+#aic-panel{position:fixed;right:18px;bottom:76px;z-index:61;width:380px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100vh - 100px);display:none;flex-direction:column;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden}
+#aic-panel.open{display:flex}
+.aic-head{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--accent);color:var(--onacc)}
+.aic-head b{flex:1;font-size:15px}
+.aic-head button{background:transparent;border:0;color:var(--onacc);font-size:17px;padding:2px 8px;min-height:0}
+.aic-note{font-size:12px;color:var(--mut);padding:6px 14px;border-bottom:1px solid var(--line)}
+#aic-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.aic-m{max-width:88%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.aic-m.user{align-self:flex-end;background:var(--accent);color:var(--onacc);border-bottom-right-radius:4px}
+.aic-m.model{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.aic-m.error{align-self:flex-start;background:#fde8e8;color:#8a1c1c}
+.aic-m ul{margin:4px 0;padding-left:18px}
+.aic-m code{background:rgba(0,0,0,.07);padding:0 4px;border-radius:4px}
+.aic-chips{display:flex;flex-wrap:wrap;gap:6px}
+.aic-chips button{font-size:13px;padding:5px 10px;border-radius:999px;min-height:0}
+.aic-bar{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#aic-in{flex:1;resize:none;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--in);color:var(--fg);max-height:110px}
+#aic-in:focus{outline:0;border-color:var(--accent)}
+@media (max-width:560px){#aic-fab{right:12px;bottom:12px;padding:10px 14px}#aic-panel{right:12px;bottom:66px;height:72vh}}
+@media print{#aic-fab,#aic-panel{display:none!important}}
 .card.pro{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .card{background:var(--card);border-radius:20px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 h2{font-size:18px;margin:0 0 8px}
@@ -543,6 +566,101 @@ if (/^#l=/.test(h)) {
 if (h === '#demo') startDemo(); else { renderList(); if (LIST.length) loadAll(); }
 if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
 window.addEventListener('online', function () { toast(t('online')); if (!DEMO && LIST.length) loadAll(); });
+</script>
+
+<button id="aic-fab" type="button" aria-label="AI Chat"><span aria-hidden="true">💬</span><span id="aic-fabl">AI Chat</span></button>
+<div id="aic-panel" role="dialog" aria-label="3F4D+MD AI Assistant">
+  <div class="aic-head"><b id="aic-title">3F4D+MD AI Assistant</b><button type="button" id="aic-reset" title="Reset">↺</button><button type="button" id="aic-close" title="Close">✕</button></div>
+  <div class="aic-note" id="aic-note"></div>
+  <div id="aic-msgs"></div>
+  <div class="aic-bar"><textarea id="aic-in" rows="1"></textarea><button id="aic-send" type="button" class="pri">Send</button></div>
+</div>
+<script>
+/* AI chat: the 3F4D+MD assistant of 3F4D+MD Pro (Cloudflare Worker, answers from the SANRICE 3F4D+MD manual). Only the questions are sent. */
+(function () {
+  var EP = 'https://f3d-md-chat.kamitake2007.workers.dev';
+  var S = {
+    en: {fab: 'AI Chat', title: '3F4D+MD AI Assistant', ph: 'Ask about 3F4D+MD or this viewer…', send: 'Send',
+      note: 'Answers by AI from the 3F4D+MD manual (same assistant as 3F4D+MD Pro). Check important points with the manual. Your questions are sent to the server; the sheet data are not.',
+      welcome: 'Hello! Ask me anything about <b>3F4D+MD</b> water management, field checks or how to record data (English / বাংলা / 日本語).',
+      thinking: 'Thinking…', offline: 'You are offline. The AI chat needs an internet connection.', err: 'Could not get an answer: ', retry: 'Retry',
+      chips: ['When should I start MD?', 'How to handle rain during 3F4D?', 'How do I measure the water level in the pipe?']},
+    bn: {fab: 'AI চ্যাট', title: '3F4D+MD AI সহায়ক', ph: '3F4D+MD বা এই ভিউয়ার নিয়ে জিজ্ঞাসা করুন…', send: 'পাঠান',
+      note: '3F4D+MD ম্যানুয়াল থেকে AI-এর উত্তর (3F4D+MD Pro-এর একই সহায়ক)। গুরুত্বপূর্ণ বিষয় ম্যানুয়ালে মিলিয়ে নিন। শুধু আপনার প্রশ্ন সার্ভারে যায়; শিটের তথ্য যায় না।',
+      welcome: 'নমস্কার / আসসালামু আলাইকুম! <b>3F4D+MD</b> পানি ব্যবস্থাপনা, মাঠ যাচাই বা তথ্য লেখার নিয়ম নিয়ে যেকোনো প্রশ্ন করুন (বাংলা / English / 日本語)।',
+      thinking: 'উত্তর তৈরি হচ্ছে…', offline: 'আপনি অফলাইনে আছেন। AI চ্যাটের জন্য ইন্টারনেট দরকার।', err: 'উত্তর পাওয়া যায়নি: ', retry: 'আবার চেষ্টা করুন',
+      chips: ['কখন MD শুরু করব?', '3F4D চলাকালীন বৃষ্টি হলে কী করব?', 'পাইপে পানির স্তর কীভাবে মাপব?']}
+  };
+  var H = [], busy = false;
+  function L() { return S[(typeof LANG !== 'undefined' && LANG === 'bn') ? 'bn' : 'en']; }
+  function $(id) { return document.getElementById(id); }
+  function escH(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmt(text) {
+    var out = '', inList = false;
+    escH(text).split(/\r?\n/).forEach(function (line) {
+      var tr = line.trim(), b = tr.match(/^[-*•]\s+(.*)$/);
+      var inl = function (q) { return q.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); };
+      if (b) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + inl(b[1]) + '</li>'; }
+      else { if (inList) { out += '</ul>'; inList = false; } if (tr) out += '<div>' + inl(tr) + '</div>'; }
+    });
+    if (inList) out += '</ul>';
+    return out;
+  }
+  function draw() {
+    var s = L(), box = $('aic-msgs'), h = '<div class="aic-m model">' + s.welcome + '</div>';
+    if (!H.length) h += '<div class="aic-chips">' + s.chips.map(function (q, i) { return '<button type="button" data-q="' + i + '">' + escH(q) + '</button>'; }).join('') + '</div>';
+    H.forEach(function (m) {
+      if (m.role === 'user') h += '<div class="aic-m user">' + escH(m.text) + '</div>';
+      else if (m.role === 'error') h += '<div class="aic-m error">' + escH(m.text) + ' <button type="button" id="aic-retry" style="min-height:0;padding:1px 8px;font-size:12px">' + escH(s.retry) + '</button></div>';
+      else h += '<div class="aic-m model">' + fmt(m.text) + '</div>';
+    });
+    if (busy) h += '<div class="aic-m model" style="font-style:italic;color:var(--mut)">' + escH(s.thinking) + '</div>';
+    box.innerHTML = h; box.scrollTop = box.scrollHeight;
+  }
+  function strings() {
+    var s = L();
+    $('aic-fabl').textContent = s.fab; $('aic-title').textContent = s.title; $('aic-in').placeholder = s.ph;
+    $('aic-send').textContent = s.send; $('aic-note').textContent = s.note; draw();
+  }
+  function open(v) {
+    var p = $('aic-panel'), o = typeof v === 'boolean' ? v : !p.classList.contains('open');
+    p.classList.toggle('open', o); if (o) { strings(); setTimeout(function () { $('aic-in').focus(); }, 50); }
+  }
+  async function send(preset) {
+    if (busy) return;
+    var inp = $('aic-in'), text = (typeof preset === 'string' ? preset : inp.value).trim(); if (!text) return;
+    if (typeof preset !== 'string') inp.value = '';
+    H.push({role: 'user', text: text});
+    if (navigator.onLine === false) { H.push({role: 'error', text: L().offline}); draw(); return; }
+    busy = true; $('aic-send').disabled = true; draw();
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+    try {
+      var r = await fetch(EP, {method: 'POST', headers: {'Content-Type': 'application/json'}, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({messages: H.filter(function (m) { return m.role === 'user' || m.role === 'model'; }).slice(-12),
+          farmerContext: {mode: '3F4D Site Viewer (graphs of the 3F4D Water Monitor sheets of several sites)', lang: (typeof LANG !== 'undefined' ? LANG : 'en'), today: new Date().toISOString().slice(0, 10)}})});
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok || !d.reply) throw new Error(d.error || ('HTTP ' + r.status));
+      H.push({role: 'model', text: d.reply});
+    } catch (e) {
+      H.push({role: 'error', text: L().err + ((e && e.name === 'AbortError') ? 'no answer in 25 s.' : ((e && e.message) || 'network error'))});
+    } finally { if (tm) clearTimeout(tm); busy = false; $('aic-send').disabled = false; draw(); }
+  }
+  $('aic-fab').onclick = function () { open(); };
+  $('aic-close').onclick = function () { open(false); };
+  $('aic-reset').onclick = function () { H = []; busy = false; draw(); };
+  $('aic-send').onclick = function () { send(); };
+  $('aic-in').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  $('aic-msgs').addEventListener('click', function (e) {
+    var q = e.target.getAttribute && e.target.getAttribute('data-q');
+    if (q != null) { send(L().chips[+q]); return; }
+    if (e.target.id === 'aic-retry') {
+      while (H.length && H[H.length - 1].role === 'error') H.pop();
+      if (H.length && H[H.length - 1].role === 'user') send(H.pop().text);
+    }
+  });
+  if (typeof applyLang === 'function') { var a0 = applyLang; applyLang = function () { a0.apply(this, arguments); strings(); }; }
+  strings();
+})();
 </script>
 </body>
 </html>
